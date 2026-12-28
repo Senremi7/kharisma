@@ -36,38 +36,39 @@ async function deleteOrder(id) {
     roleInfo.textContent = 'Tampilan Staff/Admin: Ubah status atau hapus pesanan (admin).';
   }
 
-  // Get search parameters from URL
-  const params = new URLSearchParams(location.search);
-  const search = params.get('search') || '';
-  const status = params.get('status') || '';
-  const startDate = params.get('start_date') || '';
-  
-  // Set form values if present
-  const searchForm = document.getElementById('searchForm');
-  if (searchForm) {
-    if (search) searchForm.search.value = search;
-    if (status) searchForm.status.value = status;
-    if (startDate) searchForm.start_date.value = startDate;
+  const usp = new URLSearchParams(location.search);
+  const form = document.getElementById('filterOrders');
+  if (form) {
+    if (usp.get('start')) form.start.value = usp.get('start');
+    if (usp.get('end')) form.end.value = usp.get('end');
+    if (usp.get('status')) form.status.value = usp.get('status');
+    if (user.role === 'customer') {
+      form.customer.parentElement.style.display = 'none';
+    } else {
+      if (usp.get('customer')) form.customer.value = usp.get('customer');
+    }
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = new URLSearchParams();
+      if (form.start.value) q.set('start', form.start.value);
+      if (form.end.value) q.set('end', form.end.value);
+      if (form.status.value) q.set('status', form.status.value);
+      if (user.role !== 'customer' && form.customer.value) q.set('customer', form.customer.value);
+      location.href = '/orders' + (q.toString() ? `?${q}` : '');
+    });
   }
 
-  // Build API URL with filters
-  const queryParams = new URLSearchParams();
-  if (search) queryParams.set('search', search);
-  if (status) queryParams.set('status', status);
-  if (startDate) queryParams.set('start_date', startDate);
-  const apiUrl = '/api/orders' + (queryParams.toString() ? `?${queryParams}` : '');
-
-  // Load orders
+  const apiUrl = '/api/orders' + (usp.toString() ? `?${usp}` : '');
   const data = await fetchJSON(apiUrl);
   const tb = document.getElementById('tbody');
   tb.innerHTML = '';
 
   const statusOpts = [
-    { value: 'pending', label: 'Pending' },
+    { value: 'menunggu konfirmasi', label: 'Menunggu Konfirmasi' },
+    { value: 'menunggu pembayaran', label: 'Menunggu Pembayaran' },
     { value: 'diproses', label: 'Diproses' },
     { value: 'pengiriman', label: 'Pengiriman' },
-    { value: 'selesai', label: 'Selesai' },
-    { value: 'menunggu pembayaran', label: 'Menunggu Pembayaran' }
+    { value: 'selesai', label: 'Selesai' }
   ];
 
   function statusValue(v) {
@@ -90,7 +91,8 @@ async function deleteOrder(id) {
     let actionCell = '';
     if (user.role === 'customer') {
       statusCell = statusLabel(o.status);
-      actionCell = '';
+      // Tombol detail ke halaman khusus detail order
+      actionCell = `<button class=\"btn\" data-detail-page=\"${o.id}\">Detail</button>`;
     } else {
       // staff/admin: can change status
       const curr = statusValue(o.status);
@@ -109,13 +111,24 @@ async function deleteOrder(id) {
       <td>${customerName}</td>
       <td>${statusCell}</td>
       <td>Rp ${total}</td>
-      <td><button class=\"btn\" data-detail=\"${o.id}\">Detail</button> ${actionCell}</td>
+      <td>
+        <button class=\"btn\" data-detail=\"${o.id}\">Item</button>
+        ${actionCell}
+      </td>
     `;
     tb.appendChild(tr);
   });
 
-  // Toggle detail rows
+  // Buka halaman detail order (khusus customer)
   tb.addEventListener('click', async (e) => {
+    const btnDetailPage = e.target.closest('button[data-detail-page]');
+    if (btnDetailPage) {
+      const oid = btnDetailPage.getAttribute('data-detail-page');
+      location.href = `/orders/detail?id=${oid}`;
+      return;
+    }
+
+    // Toggle baris item detail (Item)
     const btn = e.target.closest('button[data-detail]');
     if (!btn) return;
     const oid = btn.getAttribute('data-detail');
@@ -148,7 +161,7 @@ async function deleteOrder(id) {
       btn.closest('tr').insertAdjacentElement('afterend', tr);
     } catch (err) {
       console.error(err);
-      alert('Gagal memuat detail');
+      UIToast('Gagal memuat detail', 'error');
     }
   });
 
@@ -156,27 +169,30 @@ async function deleteOrder(id) {
   tb.addEventListener('change', async (e) => {
     const sel = e.target.closest('select[data-oid]');
     if (!sel) return;
+    const okConfirm = await UIConfirm('Ubah status pesanan ini?');
+    if (!okConfirm) { 
+      // revert select to previous value by reloading current page state
+      location.reload(); 
+      return; 
+    }
     const oid = sel.getAttribute('data-oid');
     const ok = await updateStatus(oid, sel.value);
-    if (!ok) alert('Gagal update status');
+    if (!ok) {
+      UIToast('Gagal update status', 'error');
+    } else {
+      location.href = '/orders?success=Status%20pesanan%20berhasil%20diubah';
+    }
   });
 
   // Bind delete
   tb.addEventListener('click', async (e) => {
     const btn = e.target.closest('button[data-del]');
     if (!btn) return;
-    if (!confirm('Hapus pesanan ini?')) return;
+    const ok = await UIConfirm('Hapus pesanan ini?');
+    if (!ok) return;
     const id = btn.getAttribute('data-del');
-    const ok = await deleteOrder(id);
-    if (!ok) return alert('Gagal hapus pesanan');
-    location.reload();
+    const okDel = await deleteOrder(id);
+    if (!okDel) return UIToast('Gagal hapus pesanan', 'error');
+    location.href = '/orders?success=Pesanan%20berhasil%20dihapus';
   });
-
-  // Reset filter button
-  const resetBtn = document.getElementById('btnResetFilter');
-  if (resetBtn) {
-    resetBtn.addEventListener('click', () => {
-      location.href = '/orders';
-    });
-  }
 })();

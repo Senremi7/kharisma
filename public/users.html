@@ -16,10 +16,17 @@
         <div class="mb-8">
           <h1 class="text-3xl font-bold text-gray-800 mb-2">Manajemen User</h1>
           <p class="text-gray-600">Kelola pengguna sistem percetakan</p>
+          <div class="mt-4 flex flex-col sm:flex-row gap-3">
+            <button id="btnPrint" type="button" class="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200 text-center">
+              <div class="flex items-center justify-center">
+                <div class="text-lg mr-2">🖨️</div>
+                Print
+              </div>
+            </button>
+          </div>
         </div>
 
-        <!-- Success message -->
-        <div id="flash-success" class="mb-4 bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-lg" style="display:none;"></div>
+        <div id="info" class="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg mb-6" style="display:none;"></div>
 
         <!-- Search Form -->
         <div class="bg-white rounded-xl shadow-md p-6 mb-6">
@@ -43,12 +50,6 @@
               </button>
             </div>
           </form>
-        </div>
-
-        <div class="flex justify-end mb-4">
-          <button id="btnPrintUsers" type="button" class="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg text-sm transition-colors duration-200">
-            <span class="mr-2">🖨️</span> Print
-          </button>
         </div>
 
         <!-- Users Table -->
@@ -77,25 +78,15 @@
     </div>
     
     <script src="/js/nav.js"></script>
+    <script src="/js/ui.js"></script>
     <script src="/js/users.js"></script>
     <script>
-      (function () {
-        const params = new URLSearchParams(location.search);
-        const msg = params.get('success');
-        if (msg) {
-          const el = document.getElementById('flash-success');
-          if (el) {
-            el.textContent = msg;
-            el.style.display = 'block';
-          }
-        }
-        const btnPrint = document.getElementById('btnPrintUsers');
-        if (btnPrint) {
-          btnPrint.addEventListener('click', function () {
-            window.print();
-          });
-        }
-      })();
+      document.getElementById('btnPrint').addEventListener('click', () => window.print());
+      const usp = new URLSearchParams(location.search);
+      const msg = usp.get('success');
+      if (msg) {
+        UIToast(decodeURIComponent(msg), 'success');
+      }
     </script>
   </body>
 </html>

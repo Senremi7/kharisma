@@ -1,7 +1,7 @@
 {
   "name": "uts",
   "version": "1.0.0",
-  "description": "",
+  "description": "Website address = http://46.250.230.45:3203",
   "main": "server.js",
   "scripts": {
     "dev": "nodemon server.js",
@@ -20,8 +20,9 @@
     "ejs": "^3.1.10",
     "express": "^5.1.0",
     "express-session": "^1.18.1",
-    "multer": "^1.4.5-lts.1",
     "mysql2": "^3.15.2",
     "nodemon": "^3.1.10"
-  }
+  },
+  "devDependencies": {},
+  "type": "commonjs"
 }

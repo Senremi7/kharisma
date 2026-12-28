@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Profil Saya - PKM Percetakan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/css/style.css" />
+  </head>
+  <body class="bg-gray-50 min-h-screen">
+    <div id="navbar"></div>
+
+    <div class="container mx-auto px-4 py-8">
+      <div class="max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-1 bg-white rounded-xl shadow-md p-6 border border-gray-200">
+          <h1 class="text-xl font-bold text-gray-800 mb-4">Profil</h1>
+          <form id="profileForm" class="space-y-4 text-sm">
+            <div>
+              <label class="block text-gray-700 mb-1">Username</label>
+              <input id="pf-username" type="text" disabled class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-500" />
+            </div>
+            <div>
+              <label class="block text-gray-700 mb-1">Nama</label>
+              <input id="pf-nama" type="text" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+            </div>
+            <div>
+              <label class="block text-gray-700 mb-1">Email</label>
+              <input id="pf-email" type="email" disabled class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-500" />
+            </div>
+            <div>
+              <label class="block text-gray-700 mb-1">Nomor WhatsApp</label>
+              <input id="pf-nohp" type="text" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Contoh: 62812xxxx" />
+            </div>
+            <div class="pt-2 border-t border-gray-200 mt-4">
+              <label class="block text-gray-700 mb-1">Password Baru (opsional)</label>
+              <input id="pf-pass" type="password" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Isi jika ingin ganti password" />
+            </div>
+            <div>
+              <label class="block text-gray-700 mb-1">Konfirmasi Password Baru</label>
+              <input id="pf-pass2" type="password" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+            </div>
+            <div class="pt-2">
+              <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200">Simpan Perubahan</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="lg:col-span-2 bg-white rounded-xl shadow-md p-6 border border-gray-200">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-semibold text-gray-800">Riwayat Pesanan Saya</h2>
+            <p class="text-xs text-gray-500">Daftar sederhana pesanan milik Anda</p>
+          </div>
+          <div id="orders-empty" class="text-sm text-gray-500" style="display:none;">
+            Anda belum memiliki pesanan. Silakan buat pesanan melalui halaman produk atau keranjang.
+          </div>
+          <div id="orders-list" class="space-y-3 text-sm"></div>
+        </div>
+      </div>
+    </div>
+
+    <script src="/js/nav.js"></script>
+    <script src="/js/ui.js"></script>
+    <script src="/js/profile.js"></script>
+  </body>
+</html>

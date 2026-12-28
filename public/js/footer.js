@@ -8,10 +8,10 @@ function renderFooter() {
         <div>
           <h3 class="text-xl font-bold mb-4">PKM Percetakan</h3>
           <p class="text-gray-300 mb-4">
-            Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.
+            
           </p>
           <p class="text-gray-300">
-            Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident.
+            
           </p>
         </div>
         
@@ -23,7 +23,7 @@ function renderFooter() {
               <div class="text-lg mr-3">📞</div>
               <div>
                 <p class="text-gray-300">Telepon: (021) 1234-5678</p>
-                <p class="text-gray-300">WhatsApp: +62 812-3456-7890</p>
+                <p class="text-gray-300">WhatsApp: +62 822-9931-5511</p>
               </div>
             </div>
             <div class="flex items-center">
@@ -36,8 +36,8 @@ function renderFooter() {
             <div class="flex items-center">
               <div class="text-lg mr-3">📍</div>
               <div>
-                <p class="text-gray-300">Alamat: Jl. Percetakan No. 123</p>
-                <p class="text-gray-300">Jakarta Selatan 12345</p>
+                <p class="text-gray-300">Alamat: Jl. Rawabelong no 25 Palmerah</p>
+                <p class="text-gray-300">Jakarta Barat 11480</p>
               </div>
             </div>
             <div class="flex items-center">
@@ -71,13 +71,7 @@ function renderFooter() {
       <div class="border-t border-gray-700 mt-8 pt-8">
         <div class="flex flex-col md:flex-row justify-between items-center">
           <div class="text-gray-300 text-sm">
-            <p>&copy; 2025 PKM Percetakan. All rights reserved.</p>
-            <p class="mt-1">Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
-          </div>
-          <div class="mt-4 md:mt-0">
-            <p class="text-gray-300 text-sm">
-              LOREM IPSUM
-            </p>
+            <p>&copy; 2025 Kharisma. All rights reserved.</p>
           </div>
         </div>
       </div>

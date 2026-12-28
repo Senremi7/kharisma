@@ -5,34 +5,11 @@ async function fetchJSON(url) {
 }
 
 (async () => {
-  // Check for welcome parameter
-  const params = new URLSearchParams(location.search);
-  if (params.get('welcome') === '1') {
-    // Remove welcome parameter from URL
-    const newUrl = new URL(location.href);
-    newUrl.searchParams.delete('welcome');
-    window.history.replaceState({}, '', newUrl);
-  }
-
   // Navbar state based on login
   let user = null;
   try {
     const me = await fetchJSON('/api/me');
     user = me.user;
-    
-    // Show welcome notification if just logged in
-    if (params.get('welcome') === '1' && user) {
-      const welcomeNotif = document.getElementById('welcome-notification');
-      const welcomeMsg = document.getElementById('welcome-message');
-      if (welcomeNotif && welcomeMsg) {
-        welcomeMsg.textContent = `Selamat datang kembali, ${user.nama || user.username}!`;
-        welcomeNotif.style.display = 'block';
-        // Auto hide after 5 seconds
-        setTimeout(() => {
-          welcomeNotif.style.display = 'none';
-        }, 5000);
-      }
-    }
   } catch (e) {
     // not logged in
   }
@@ -63,18 +40,11 @@ async function fetchJSON(url) {
     (data.products || []).forEach((p) => {
       const card = document.createElement('div');
       card.className = 'bg-white rounded-xl shadow-md hover:shadow-lg transition-shadow duration-300 overflow-hidden border border-gray-200';
-      const imageHtml = p.image ? `
-          <div class="h-48 bg-gray-100 rounded-lg mb-4 overflow-hidden flex items-center justify-center">
-            <img src="${p.image}" alt="${p.nama_produk}" class="w-full h-full object-cover" onerror="this.style.display='none';this.parentElement.innerHTML='<div class=\'text-6xl text-blue-600\'>📄</div>';" />
-          </div>
-        ` : `
+      card.innerHTML = `
+        <div class="p-6">
           <div class="h-48 bg-gradient-to-br from-blue-100 to-blue-200 rounded-lg mb-4 flex items-center justify-center">
             <div class="text-6xl text-blue-600">📄</div>
           </div>
-        `;
-      card.innerHTML = `
-        <div class="p-6">
-          ${imageHtml}
           <h3 class="text-xl font-semibold text-gray-800 mb-2">${p.nama_produk}</h3>
           <p class="text-gray-600 text-sm mb-4 line-clamp-2">${p.deskripsi || 'Produk berkualitas tinggi untuk kebutuhan percetakan Anda'}</p>
           <div class="flex items-center justify-between mb-4">
@@ -151,14 +121,13 @@ async function fetchJSON(url) {
           if (res.status === 401) return location.href = '/login';
           if (!res.ok) throw new Error('Failed');
           
-          // Show success message with quantity
-          alert(`${qty} item ditambahkan ke keranjang`);
+          UIToast(`${qty} item ditambahkan ke keranjang`, 'success');
           
           // Reset quantity to 1 after adding to cart
           quantityInput.value = 1;
         } catch (err) {
           console.error(err);
-          alert('Gagal menambahkan ke keranjang');
+          UIToast('Gagal menambahkan ke keranjang', 'error');
         }
       }
     });

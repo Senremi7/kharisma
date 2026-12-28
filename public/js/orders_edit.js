@@ -36,6 +36,8 @@ function toDateInput(dstr) {
 
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const ok = await UIConfirm('Simpan perubahan pesanan?');
+    if (!ok) return;
     const payload = {
       status: f.status.value,
       tanggal_pesan: f.tanggal_pesan.value || undefined,
@@ -54,6 +56,6 @@ function toDateInput(dstr) {
       const j = await upd.json().catch(()=>({error:'Gagal update'}));
       return showError(j.error || 'Gagal update');
     }
-    location.href = '/orders';
+    location.href = '/orders?success=Pesanan%20berhasil%20diupdate';
   });
 })();

@@ -26,7 +26,13 @@
                   Tambah Produk
                 </div>
               </a>
-              <a href="/main" class="bg-gray-600 hover:bg-gray-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200 text-center">
+              <button id="btnPrint" type="button" class="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200 text-center">
+                <div class="flex items-center justify-center">
+                  <div class="text-lg mr-2">🖨️</div>
+                  Print
+                </div>
+              </button>
+              <a href="/dashboard" class="bg-gray-600 hover:bg-gray-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200 text-center">
                 <div class="flex items-center justify-center">
                   <div class="text-lg mr-2">🔙</div>
                   Kembali
@@ -36,8 +42,7 @@
           </div>
         </div>
 
-        <!-- Success message -->
-        <div id="flash-success" class="mb-4 bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-lg" style="display:none;"></div>
+        <div id="info" class="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg mb-6" style="display:none;"></div>
 
         <!-- Search Form -->
         <div class="bg-white rounded-xl shadow-md p-6 mb-6">
@@ -53,6 +58,7 @@
                 <option value="">(Semua)</option>
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
+                <option value="out_of_order">Out of Order</option>
               </select>
             </div>
             <div class="flex items-end">
@@ -66,12 +72,6 @@
           </form>
         </div>
 
-        <div class="flex justify-end mb-4">
-          <button id="btnPrintProducts" type="button" class="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg text-sm transition-colors duration-200">
-            <span class="mr-2">🖨️</span> Print
-          </button>
-        </div>
-
         <!-- Products Table -->
         <div class="bg-white rounded-xl shadow-md overflow-hidden">
           <div class="overflow-x-auto">
@@ -79,7 +79,6 @@
               <thead class="bg-gray-50">
                 <tr>
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
-                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Gambar</th>
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama</th>
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Deskripsi</th>
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Harga</th>
@@ -98,25 +97,15 @@
     </div>
     
     <script src="/js/nav.js"></script>
+    <script src="/js/ui.js"></script>
     <script src="/js/products.js"></script>
     <script>
-      (function () {
-        const params = new URLSearchParams(location.search);
-        const msg = params.get('success');
-        if (msg) {
-          const el = document.getElementById('flash-success');
-          if (el) {
-            el.textContent = msg;
-            el.style.display = 'block';
-          }
-        }
-        const btnPrint = document.getElementById('btnPrintProducts');
-        if (btnPrint) {
-          btnPrint.addEventListener('click', function () {
-            window.print();
-          });
-        }
-      })();
+      document.getElementById('btnPrint').addEventListener('click', () => window.print());
+      const usp = new URLSearchParams(location.search);
+      const msg = usp.get('success');
+      if (msg) {
+        UIToast(decodeURIComponent(msg), 'success');
+      }
     </script>
   </body>
 </html>

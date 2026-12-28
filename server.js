@@ -2,8 +2,6 @@ const express = require('express');
 const session = require('express-session');
 const bcrypt = require('bcryptjs');
 const path = require('path');
-const multer = require('multer');
-const fs = require('fs');
 require("dotenv").config();
 const { pool, query } = require('./config/database');
 
@@ -36,44 +34,6 @@ const PORT = 3000;
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static('public'));
-
-// Configure multer for file uploads
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    const uploadDir = 'public/img/products';
-    // Create directory if it doesn't exist
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
-    }
-    cb(null, uploadDir);
-  },
-  filename: function (req, file, cb) {
-    // Generate unique filename: timestamp + original name
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    const ext = path.extname(file.originalname);
-    const name = path.basename(file.originalname, ext).replace(/\s+/g, '-');
-    cb(null, name + '-' + uniqueSuffix + ext);
-  }
-});
-
-const upload = multer({
-  storage: storage,
-  limits: {
-    fileSize: 5 * 1024 * 1024 // 5MB limit
-  },
-  fileFilter: function (req, file, cb) {
-    // Accept only image files
-    const allowedTypes = /jpeg|jpg|png|gif|webp/;
-    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
-    const mimetype = allowedTypes.test(file.mimetype);
-    
-    if (mimetype && extname) {
-      return cb(null, true);
-    } else {
-      cb(new Error('Hanya file gambar yang diperbolehkan (jpeg, jpg, png, gif, webp)'));
-    }
-  }
-});
 
 app.use(
   session({
@@ -113,11 +73,18 @@ function isAdminStaff(user) {
   return user && (user.role === 'admin' || user.role === 'staff');
 }
 
-// Status helpers (match DB ENUM, including space in 'menunggu pembayaran')
-const ORDER_STATUS_VALUES = ['pending','diproses','pengiriman','selesai','menunggu pembayaran'];
+// Status helpers (match DB ENUM, termasuk spasi)
+// Sesuai requirement: Menunggu Konfirmasi, Menunggu Pembayaran, Diproses, Pengiriman, Selesai
+const ORDER_STATUS_VALUES = [
+  'menunggu konfirmasi',
+  'menunggu pembayaran',
+  'diproses',
+  'pengiriman',
+  'selesai'
+];
 function canonicalStatus(input) {
   if (!input) return null;
-  // Accept underscores and spaces, then match DB enum values
+  // Terima underscore/spasi, lalu cocokkan ke daftar resmi
   let v = String(input).toLowerCase().replace(/_/g, ' ');
   v = v.replace(/\s+/g, ' ').trim();
   return ORDER_STATUS_VALUES.includes(v) ? v : null;
@@ -131,7 +98,12 @@ app.get('/home', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 app.get('/login', (req, res) => {
-  if (req.session.user) return res.redirect('/main');
+  if (req.session.user) {
+    if (req.session.user.role === 'admin' || req.session.user.role === 'staff') {
+      return res.redirect('/dashboard');
+    }
+    return res.redirect('/');
+  }
   res.sendFile(path.join(__dirname, 'public', 'login.html'));
 });
 
@@ -193,8 +165,9 @@ app.post('/login', (req, res) => {
       return res.redirect('/login?error=Username%20atau%20password%20salah');
     }
     req.session.user = { id: user.id, username: user.username, role: user.role, nama: user.nama };
-    // Setelah login sukses, arahkan ke halaman home dengan welcome message
-    return res.redirect('/?welcome=1');
+    if (user.role === 'admin' || user.role === 'staff') return res.redirect('/dashboard');
+    const nama = encodeURIComponent(user.nama || user.username || '');
+    return res.redirect('/?welcome=' + nama);
   }).catch((err) => {
     console.error('DB error:', err);
     return res.redirect('/login?error=Kesalahan%20server');
@@ -205,11 +178,13 @@ app.post('/logout', (req, res) => {
   req.session.destroy(() => res.redirect('/login'));
 });
 
-app.get('/main', requireLogin, (req, res) => {
+// Main menu hanya untuk admin (opsional)
+app.get('/main', requireRole('admin'), (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'main.html'));
 });
 
-app.get('/dashboard', requireLogin, (req, res) => {
+// Dashboard: panel admin/staff
+app.get('/dashboard', requireRole('admin', 'staff'), (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'dashboard.html'));
 });
 
@@ -226,13 +201,13 @@ app.get('/products/edit', requireRole('admin', 'staff'), (req, res) => {
 });
 
 app.post('/products/add', requireRole('admin', 'staff'), (req, res) => {
-  const { nama_produk, deskripsi, harga, satuan, image } = req.body;
+  const { nama_produk, deskripsi, harga, satuan } = req.body;
   if (!nama_produk || !harga || !satuan) {
     return res.redirect('/products/add?error=Nama%2C%20harga%2C%20satuan%20wajib');
   }
   db.query(
-    'INSERT INTO products (nama_produk, deskripsi, harga, satuan, image) VALUES (?, ?, ?, ?, ?)',
-    [nama_produk.trim(), deskripsi || null, Number(harga), satuan.trim(), image && image.trim() ? image.trim() : null],
+    'INSERT INTO products (nama_produk, deskripsi, harga, satuan) VALUES (?, ?, ?, ?)',
+    [nama_produk.trim(), deskripsi || null, Number(harga), satuan.trim()],
     (err) => {
       if (err) {
         console.error('Error adding product:', err);
@@ -243,8 +218,14 @@ app.post('/products/add', requireRole('admin', 'staff'), (req, res) => {
   );
 });
 
-app.get('/orders', requireLogin, (req, res) => {
+// Halaman manajemen pesanan (admin & staff)
+app.get('/orders', requireRole('admin', 'staff'), (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'orders.html'));
+});
+
+// Halaman detail order (customer utama), admin/staff juga bisa akses
+app.get('/orders/detail', requireLogin, (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'order_detail.html'));
 });
 
 app.get('/orders/edit', requireLogin, (req, res) => {
@@ -255,6 +236,11 @@ app.get('/orders/edit', requireLogin, (req, res) => {
 
 app.get('/cart', requireLogin, (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'cart.html'));
+});
+
+// Halaman profile customer
+app.get('/profile', requireLogin, (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'profile.html'));
 });
 
 app.get('/reports', requireRole('admin'), (req, res) => {
@@ -270,10 +256,61 @@ app.get('/users/edit', requireRole('admin'), (req, res) => {
 });
 
 // API endpoints
-// Current user
+// Current user (ringkas untuk navbar dsb)
 app.get('/api/me', (req, res) => {
   if (!req.session.user) return res.status(401).json({ error: 'Unauthorized' });
   res.json({ user: req.session.user });
+});
+
+// Profile detail lengkap (customer/admin sendiri)
+app.get('/api/profile', (req, res) => {
+  if (!req.session.user) return res.status(401).json({ error: 'Unauthorized' });
+  const id = req.session.user.id;
+  db.query('SELECT id, username, role, nama, email, no_hp FROM users WHERE id = ?', [id], (err, rows) => {
+    if (err) {
+      console.error('DB error:', err);
+      return res.status(500).json({ error: 'DB error' });
+    }
+    if (!rows[0]) return res.status(404).json({ error: 'Not found' });
+    res.json({ profile: rows[0] });
+  });
+});
+
+// Update profile customer (nama, no_hp, password)
+app.put('/api/profile', async (req, res) => {
+  if (!req.session.user) return res.status(401).json({ error: 'Unauthorized' });
+  const id = req.session.user.id;
+  let { nama, no_hp, password } = req.body || {};
+  nama = (nama || '').trim();
+  no_hp = (no_hp || '').trim();
+  if (!nama) return res.status(400).json({ error: 'Nama wajib diisi' });
+
+  const fields = ['nama = ?', 'no_hp = ?'];
+  const values = [nama, no_hp || null];
+
+  if (password) {
+    try {
+      const hash = await bcrypt.hash(password, 10);
+      fields.push('password = ?');
+      values.push(hash);
+    } catch (e) {
+      console.error('Hash error:', e);
+      return res.status(500).json({ error: 'Gagal mengubah password' });
+    }
+  }
+
+  const sql = `UPDATE users SET ${fields.join(', ')} WHERE id = ?`;
+  values.push(id);
+  db.query(sql, values, (err, result) => {
+    if (err) {
+      console.error('DB error:', err);
+      return res.status(500).json({ error: 'DB error' });
+    }
+    if (result.affectedRows === 0) return res.status(404).json({ error: 'Not found' });
+    // Update nama di session supaya konsisten
+    req.session.user.nama = nama;
+    res.json({ ok: true });
+  });
 });
 
 // Menus by role
@@ -361,7 +398,7 @@ app.get('/api/products', requireRole('admin', 'staff'), (req, res) => {
     wheres.push('nama_produk LIKE ?');
     params.push(`%${search}%`);
   }
-  if (status && ['active','inactive'].includes(status)) {
+  if (status && ['active','inactive','out_of_order'].includes(status)) {
     wheres.push('status = ?');
     params.push(status);
   }
@@ -389,88 +426,41 @@ app.get('/api/products/:id', requireRole('admin', 'staff'), (req, res) => {
   });
 });
 
-// Update product (supports both JSON and multipart/form-data)
-app.put('/api/products/:id', requireRole('admin', 'staff'), upload.single('image'), (req, res) => {
+// Update product
+app.put('/api/products/:id', requireRole('admin', 'staff'), (req, res) => {
   const id = Number(req.params.id);
   let { nama_produk, deskripsi, harga, satuan, status } = req.body;
   nama_produk = (nama_produk || '').trim();
   satuan = (satuan || '').trim();
-  const allowedStatus = ['active','inactive'];
-  
+  const allowedStatus = ['active','inactive','out_of_order'];
   if (!nama_produk || !satuan || isNaN(Number(harga))) {
-    // Delete uploaded file if validation fails
-    if (req.file) {
-      fs.unlinkSync(req.file.path);
-    }
     return res.status(400).json({ error: 'Nama, harga, dan satuan wajib diisi' });
   }
   if (status && !allowedStatus.includes(status)) status = 'active';
-  
-  // Get old image path to delete if new image uploaded
-  db.query('SELECT image FROM products WHERE id = ?', [id], (err1, rows) => {
-    if (err1) {
-      if (req.file) fs.unlinkSync(req.file.path);
-      return res.status(500).json({ error: 'DB error' });
-    }
-    
-    const oldImagePath = rows && rows[0] ? rows[0].image : null;
-    let imagePath = oldImagePath; // Keep old image by default
-    
-    // If new file uploaded, use new path
-    if (req.file) {
-      imagePath = '/' + req.file.path.replace(/\\/g, '/');
-      // Delete old image file if exists
-      if (oldImagePath && oldImagePath.startsWith('/img/products/')) {
-        const oldFilePath = 'public' + oldImagePath;
-        if (fs.existsSync(oldFilePath)) {
-          fs.unlinkSync(oldFilePath);
-        }
+  db.query(
+    'UPDATE products SET nama_produk=?, deskripsi=?, harga=?, satuan=?, status=? WHERE id=?',
+    [nama_produk, deskripsi || null, Number(harga), satuan, status || 'active', id],
+    (err, result) => {
+      if (err) {
+        console.error('DB error:', err);
+        return res.status(500).json({ error: 'DB error' });
       }
+      if (result.affectedRows === 0) return res.status(404).json({ error: 'Not found' });
+      res.json({ ok: true });
     }
-    
-    db.query(
-      'UPDATE products SET nama_produk=?, deskripsi=?, harga=?, satuan=?, status=?, image=? WHERE id=?',
-      [nama_produk, deskripsi || null, Number(harga), satuan, status || 'active', imagePath, id],
-      (err, result) => {
-        if (err) {
-          console.error('DB error:', err);
-          // Delete uploaded file if database update fails
-          if (req.file) {
-            fs.unlinkSync(req.file.path);
-          }
-          return res.status(500).json({ error: 'DB error' });
-        }
-        if (result.affectedRows === 0) {
-          if (req.file) fs.unlinkSync(req.file.path);
-          return res.status(404).json({ error: 'Not found' });
-        }
-        res.json({ ok: true });
-      }
-    );
-  });
+  );
 });
 
-// Delete product: jika gagal karena relasi pesanan, produk akan dinonaktifkan (status = 'inactive')
+// Delete product (will fail if referenced by order_items due to FK)
 app.delete('/api/products/:id', requireRole('admin', 'staff'), (req, res) => {
   const id = Number(req.params.id);
   db.query('DELETE FROM products WHERE id = ?', [id], (err, result) => {
     if (err) {
-      console.error('DB error (delete product):', err);
-      const code = String(err.code || '');
-      // Jika error karena row direferensikan di tabel lain (mis. order_items), lakukan soft delete
-      if (code.includes('ER_ROW_IS_REFERENCED')) {
-        return db.query('UPDATE products SET status = ? WHERE id = ?', ['inactive', id], (err2, result2) => {
-          if (err2) {
-            console.error('DB error (soft delete product):', err2);
-            return res.status(400).json({ error: 'Produk dipakai di pesanan dan gagal dinonaktifkan.' });
-          }
-          if (!result2 || result2.affectedRows === 0) return res.status(404).json({ error: 'Not found' });
-          return res.json({ ok: true, softDeleted: true });
-        });
-      }
+      // Likely FK constraint
+      console.error('DB error:', err);
       return res.status(400).json({ error: 'Gagal hapus. Produk mungkin dipakai pada pesanan.' });
     }
-    if (!result || result.affectedRows === 0) return res.status(404).json({ error: 'Not found' });
+    if (result.affectedRows === 0) return res.status(404).json({ error: 'Not found' });
     res.json({ ok: true });
   });
 });
@@ -523,42 +513,26 @@ app.post('/api/cart/clear', (req, res) => {
 app.get('/api/orders', (req, res) => {
   if (!req.session.user) return res.status(401).json({ error: 'Unauthorized' });
   const user = req.session.user;
+  const q = req.query || {};
   let sql = `SELECT o.*, u.nama AS customer_nama FROM orders o JOIN users u ON u.id = o.customer_id`;
+  const where = [];
   const params = [];
-  const wheres = [];
-  
-  // Role-based filtering
   if (user.role === 'customer') {
-    wheres.push('o.customer_id = ?');
+    where.push('o.customer_id = ?');
     params.push(user.id);
   }
-  
-  // Search filter (order_number or customer name)
-  const search = (req.query.search || '').trim();
-  if (search) {
-    wheres.push('(o.order_number LIKE ? OR u.nama LIKE ?)');
-    params.push(`%${search}%`, `%${search}%`);
+  if (q.status) {
+    const s = canonicalStatus(q.status);
+    if (s) { where.push('o.status = ?'); params.push(s); }
   }
-  
-  // Status filter
-  const status = (req.query.status || '').trim();
-  if (status) {
-    const normalizedStatus = status.toLowerCase().replace(/_/g, ' ').trim();
-    wheres.push('o.status = ?');
-    params.push(normalizedStatus);
+  if (q.start) { where.push('o.tanggal_pesan >= ?'); params.push(q.start); }
+  if (q.end) { where.push('o.tanggal_pesan <= ?'); params.push(q.end); }
+  if (q.customer && user.role !== 'customer') {
+    where.push('u.nama LIKE ?');
+    params.push(`%${q.customer}%`);
   }
-  
-  // Date filter
-  if (req.query.start_date) {
-    wheres.push('o.tanggal_pesan >= ?');
-    params.push(req.query.start_date);
-  }
-  
-  if (wheres.length) {
-    sql += ' WHERE ' + wheres.join(' AND ');
-  }
+  if (where.length) sql += ' WHERE ' + where.join(' AND ');
   sql += ' ORDER BY o.id DESC';
-  
   db.query(sql, params, (err, rows) => {
     if (err) {
       console.error('DB error:', err);
@@ -639,9 +613,12 @@ app.post('/api/orders/checkout', (req, res) => {
     const total = subtotal + biaya_tambahan - diskon;
     const orderNumber = `ORDER-${Date.now().toString().slice(-6)}`;
 
+    // Status awal: Menunggu Konfirmasi (menunggu konfirmasi via WhatsApp)
+    const initialStatus = 'menunggu konfirmasi';
+
     db.query(
       'INSERT INTO orders (order_number, customer_id, subtotal, biaya_tambahan, diskon, total_harga, status, tanggal_pesan) VALUES (?,?,?,?,?,?,?, CURDATE())',
-      [orderNumber, user.id, subtotal, biaya_tambahan, diskon, total, 'pending'],
+      [orderNumber, user.id, subtotal, biaya_tambahan, diskon, total, initialStatus],
       (err2, result) => {
         if (err2) {
           console.error('DB error:', err2);
@@ -659,7 +636,8 @@ app.post('/api/orders/checkout', (req, res) => {
             return res.status(500).json({ error: 'DB error' });
           }
           req.session.cart = [];
-          res.json({ ok: true, order_id: orderId, order_number: orderNumber });
+          const customerName = user.nama || user.username || '';
+          res.json({ ok: true, order_id: orderId, order_number: orderNumber, customer_name: customerName });
         });
       }
     );
@@ -728,11 +706,11 @@ let { status, tanggal_pesan, tanggal_selesai, biaya_tambahan, diskon, catatan } 
   });
 });
 
-// Admin: fix empty order statuses to 'pending'
+// Admin: fix empty order statuses ke 'menunggu konfirmasi'
 app.post('/api/admin/fix-empty-order-status', (req, res) => {
   if (!req.session.user) return res.status(401).json({ error: 'Unauthorized' });
   if (req.session.user.role !== 'admin') return res.status(403).json({ error: 'Forbidden' });
-  db.query("UPDATE orders SET status='pending' WHERE status='' OR status IS NULL", (err, result) => {
+  db.query("UPDATE orders SET status='menunggu konfirmasi' WHERE status='' OR status IS NULL", (err, result) => {
     if (err) {
       console.error('DB error:', err);
       return res.status(500).json({ error: 'DB error' });
@@ -741,13 +719,15 @@ app.post('/api/admin/fix-empty-order-status', (req, res) => {
   });
 });
 
-// Dashboard summary (admin only)
+// Dashboard summary (admin & staff)
 app.get('/api/dashboard/summary', (req, res) => {
   if (!req.session.user) return res.status(401).json({ error: 'Unauthorized' });
-  if (req.session.user.role !== 'admin') return res.status(403).json({ error: 'Forbidden' });
-  const q1 = `SELECT status, COUNT(*) AS cnt FROM orders GROUP BY status`;
-  const q2 = `SELECT COUNT(*) AS total_orders FROM orders`;
-  const q3 = `SELECT COALESCE(SUM(total_harga),0) AS revenue_today FROM orders WHERE tanggal_pesan = CURDATE()`;
+  if (req.session.user.role !== 'admin' && req.session.user.role !== 'staff') {
+    return res.status(403).json({ error: 'Forbidden' });
+  }
+  const q1 = `SELECT COUNT(*) AS total_products FROM products`;
+  const q2 = `SELECT COUNT(*) AS total_orders, COALESCE(SUM(total_harga),0) AS total_revenue FROM orders`;
+  const q3 = `SELECT COUNT(*) AS pending_orders FROM orders WHERE status IN ('menunggu konfirmasi','menunggu pembayaran')`;
   db.query(q1, (e1, r1) => {
     if (e1) { console.error(e1); return res.status(500).json({ error: 'DB error' }); }
     db.query(q2, (e2, r2) => {
@@ -755,12 +735,57 @@ app.get('/api/dashboard/summary', (req, res) => {
       db.query(q3, (e3, r3) => {
         if (e3) { console.error(e3); return res.status(500).json({ error: 'DB error' }); }
         res.json({
-          by_status: r1,
+          total_products: (r1 && r1[0] && r1[0].total_products) || 0,
           total_orders: (r2 && r2[0] && r2[0].total_orders) || 0,
-          revenue_today: (r3 && r3[0] && r3[0].revenue_today) || 0
+          total_revenue: (r2 && r2[0] && r2[0].total_revenue) || 0,
+          pending_orders: (r3 && r3[0] && r3[0].pending_orders) || 0
         });
       });
     });
+  });
+});
+
+// Recent orders for dashboard (admin & staff)
+app.get('/api/dashboard/recent-orders', (req, res) => {
+  if (!req.session.user) return res.status(401).json({ error: 'Unauthorized' });
+  if (req.session.user.role !== 'admin' && req.session.user.role !== 'staff') {
+    return res.status(403).json({ error: 'Forbidden' });
+  }
+  const sql = `
+    SELECT o.id, o.order_number, o.total_harga, o.status, u.nama AS customer_nama
+    FROM orders o
+    JOIN users u ON u.id = o.customer_id
+    ORDER BY o.id DESC
+    LIMIT 6
+  `;
+  db.query(sql, [], (err, rows) => {
+    if (err) {
+      console.error('DB error:', err);
+      return res.status(500).json({ error: 'DB error' });
+    }
+    res.json({ orders: rows });
+  });
+});
+
+// Out of order products for dashboard (admin & staff)
+app.get('/api/dashboard/low-stock', (req, res) => {
+  if (!req.session.user) return res.status(401).json({ error: 'Unauthorized' });
+  if (req.session.user.role !== 'admin' && req.session.user.role !== 'staff') {
+    return res.status(403).json({ error: 'Forbidden' });
+  }
+  const sql = `
+    SELECT id, nama_produk, deskripsi, status
+    FROM products
+    WHERE status = 'out_of_order'
+    ORDER BY id DESC
+    LIMIT 6
+  `;
+  db.query(sql, [], (err, rows) => {
+    if (err) {
+      console.error('DB error:', err);
+      return res.status(500).json({ error: 'DB error' });
+    }
+    res.json({ products: rows });
   });
 });
 
@@ -812,7 +837,7 @@ app.get('/api/reports/sales', (req, res) => {
 
 // Public products (active only) for landing page
 app.get('/api/public/products', (req, res) => {
-  query("SELECT id, nama_produk, deskripsi, harga, satuan, status, image FROM products WHERE status = 'active' ORDER BY id DESC").then((results) => {
+  query("SELECT id, nama_produk, deskripsi, harga, satuan, status FROM products WHERE status = 'active' ORDER BY id DESC").then((results) => {
     res.json({ products: results });
   }).catch((err) => {
     console.error('DB error:', err);

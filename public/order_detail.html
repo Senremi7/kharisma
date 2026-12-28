@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Detail Pesanan - PKM Percetakan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/css/style.css" />
+  </head>
+  <body class="bg-gray-50 min-h-screen">
+    <div id="navbar"></div>
+
+    <div class="container mx-auto px-4 py-8">
+      <div class="max-w-3xl mx-auto bg-white rounded-xl shadow-md p-6">
+        <h1 class="text-2xl font-bold text-gray-800 mb-4">Detail Pesanan</h1>
+        <div id="order-header" class="mb-6 text-sm text-gray-700">
+          <!-- Diisi via JS -->
+        </div>
+
+        <div class="mb-6">
+          <button id="btnWa" class="w-full bg-green-600 hover:bg-green-700 text-white font-medium py-3 px-6 rounded-lg transition-colors duration-200">
+            Hubungi Admin via WhatsApp
+          </button>
+          <p class="text-gray-600 text-sm mt-3">
+            Untuk diskusi detail dan pembayaran, silakan hubungi kami melalui WhatsApp.
+          </p>
+        </div>
+
+        <div id="order-items" class="border-t border-gray-200 pt-4 text-sm text-gray-700">
+          <!-- Opsional: ringkasan item pesanan -->
+        </div>
+
+        <div class="mt-6 flex justify-between gap-4 text-sm">
+          <a href="/orders" class="text-blue-600 hover:text-blue-700">&larr; Kembali ke daftar pesanan</a>
+          <a href="/" class="text-gray-600 hover:text-gray-800">Home</a>
+        </div>
+      </div>
+    </div>
+
+    <script src="/js/nav.js"></script>
+    <script src="/js/ui.js"></script>
+    <script src="/js/order_detail.js"></script>
+  </body>
+</html>

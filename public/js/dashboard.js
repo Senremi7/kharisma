@@ -11,53 +11,86 @@ async function fetchJSON(url) {
     const greet = document.getElementById('greet');
     if (greet) greet.textContent = `Dashboard - ${user.nama || user.username}`;
 
-// Admin summary cards
-if (user.role === 'admin') {
-  try {
-    const sum = await fetchJSON('/api/dashboard/summary');
-    const statusMap = new Map((sum.by_status || []).map(r => [String(r.status || '').toLowerCase(), r.cnt]));
-    const tiles = [
-      { title: 'Total Orders', value: sum.total_orders, icon: '📊', color: 'blue' },
-      { title: 'Pending', value: statusMap.get('pending') || 0, icon: '⏳', color: 'yellow' },
-      { title: 'Diproses', value: statusMap.get('diproses') || 0, icon: '⚙️', color: 'orange' },
-      { title: 'Pengiriman', value: statusMap.get('pengiriman') || 0, icon: '🚚', color: 'purple' },
-      { title: 'Menunggu Pembayaran', value: statusMap.get('menunggu pembayaran') || 0, icon: '💳', color: 'red' },
-      { title: 'Selesai', value: statusMap.get('selesai') || 0, icon: '✅', color: 'green' },
-     // { title: 'Revenue Today', value: `Rp ${Number(sum.revenue_today||0).toLocaleString('id-ID')}`, icon: '💰', color: 'emerald' }
-    ];
-    
-    // Update stats cards
-    const statsCards = document.querySelectorAll('.bg-white.rounded-xl.shadow-md');
-    tiles.slice(0, 3).forEach((tile, index) => {
-      if (statsCards[index]) {
-        const valueEl = statsCards[index].querySelector('.text-2xl.font-bold');
-        const titleEl = statsCards[index].querySelector('.text-sm.font-medium');
-        if (valueEl) valueEl.textContent = tile.value;
-        if (titleEl) titleEl.textContent = tile.title;
-      }
-    });
-  } catch {}
-}
+    // Summary cards (admin & staff)
+    try {
+      const sum = await fetchJSON('/api/dashboard/summary');
+      const fmt = (n) => Number(n || 0).toLocaleString('id-ID');
+      const fmtRp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
 
-const menus = await fetchJSON('/api/menus');
-    const quick = document.getElementById('quick');
-    quick.innerHTML = '';
-    menus.menus.forEach((m) => {
-      const card = document.createElement('div');
-      card.className = 'bg-white rounded-xl shadow-md hover:shadow-lg transition-all duration-300 p-6 border border-gray-200 hover:border-blue-300 group cursor-pointer';
-      card.innerHTML = `
-        <a href="${m.url}" class="block">
-          <div class="text-center">
-            <div class="text-4xl mb-4 group-hover:scale-110 transition-transform duration-300">${m.icon || '📋'}</div>
-            <h3 class="text-lg font-semibold text-gray-800 group-hover:text-blue-600 transition-colors mb-2">${m.name}</h3>
-            <p class="text-sm text-gray-500">${m.url}</p>
-          </div>
-        </a>
-      `;
-      quick.appendChild(card);
-    });
+      const elProd = document.getElementById('stat-total-products');
+      const elOrders = document.getElementById('stat-total-orders');
+      const elRevenue = document.getElementById('stat-total-revenue');
+      const elPending = document.getElementById('stat-pending-orders');
+
+      if (elProd) elProd.textContent = fmt(sum.total_products);
+      if (elOrders) elOrders.textContent = fmt(sum.total_orders);
+      if (elRevenue) elRevenue.textContent = fmtRp(sum.total_revenue);
+      if (elPending) elPending.textContent = fmt(sum.pending_orders);
+    } catch (e) {
+      console.error('Failed to load dashboard summary', e);
+    }
+
+    // Recent orders
+    try {
+      const ro = await fetchJSON('/api/dashboard/recent-orders');
+      const wrap = document.getElementById('recent-orders');
+      wrap.innerHTML = '';
+      const orders = ro.orders || [];
+      if (!orders.length) {
+        wrap.innerHTML = '<div class="px-6 py-6 text-sm text-gray-500">Belum ada pesanan.</div>';
+      } else {
+        orders.forEach(o => {
+          const div = document.createElement('div');
+          div.className = 'px-6 py-4 flex items-center justify-between hover:bg-gray-50';
+          const status = String(o.status || '').toLowerCase().replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+          let badgeClass = 'bg-gray-100 text-gray-700';
+          if (status === 'selesai') badgeClass = 'bg-green-100 text-green-700';
+          else if (status === 'diproses' || status === 'pengiriman') badgeClass = 'bg-blue-100 text-blue-700';
+          else if (status === 'menunggu konfirmasi' || status === 'menunggu pembayaran') badgeClass = 'bg-yellow-100 text-yellow-700';
+
+          div.innerHTML = `
+            <div>
+              <div class="text-sm font-semibold text-gray-800">${o.order_number}</div>
+              <div class="text-xs text-gray-500">${o.customer_nama || '-'} · Rp ${Number(o.total_harga || 0).toLocaleString('id-ID')}</div>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="px-3 py-1 text-xs rounded-full ${badgeClass}">${status || '-'}</span>
+              <a href="/orders/edit?id=${o.id}" class="text-xs text-blue-600 hover:text-blue-700">Detail</a>
+            </div>
+          `;
+          wrap.appendChild(div);
+        });
+      }
+    } catch (e) {
+      console.error('Failed to load recent orders', e);
+    }
+
+    // Out of order products
+    try {
+      const ls = await fetchJSON('/api/dashboard/low-stock');
+      const wrap = document.getElementById('low-stock');
+      wrap.innerHTML = '';
+      const items = ls.products || [];
+      if (!items.length) {
+        wrap.innerHTML = '<div class="px-6 py-6 text-sm text-gray-500">Tidak ada produk out of order.</div>';
+      } else {
+        items.forEach(p => {
+          const div = document.createElement('div');
+          div.className = 'px-6 py-4 flex items-center justify-between bg-red-50/40';
+          div.innerHTML = `
+            <div>
+              <div class="text-sm font-semibold text-gray-800">${p.nama_produk}</div>
+              <div class="text-xs text-gray-500">${p.deskripsi || ''}</div>
+            </div>
+            <div class="text-right text-xs text-red-600 font-semibold">Out of order</div>
+          `;
+          wrap.appendChild(div);
+        });
+      }
+    } catch (e) {
+      console.error('Failed to load out of order list', e);
+    }
   } catch (e) {
     location.href = '/login';
   }
-
 })();

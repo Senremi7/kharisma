@@ -29,6 +29,44 @@ async function fetchJSON(url) {
         menuEl.appendChild(menuItem);
       });
     }
+
+    // If admin, show stats like on dashboard
+    if (user.role === 'admin') {
+      const statsWrap = document.getElementById('stats');
+      if (statsWrap) statsWrap.style.display = '';
+      try {
+        const sum = await fetchJSON('/api/dashboard/summary');
+        let totalProducts = 0;
+        let doneToday = 0;
+        try {
+          const prods = await fetchJSON('/api/products');
+          totalProducts = (prods.products || []).length;
+        } catch {}
+        try {
+          const today = new Date();
+          const y = today.getFullYear();
+          const m = String(today.getMonth() + 1).padStart(2, '0');
+          const d = String(today.getDate()).padStart(2, '0');
+          const ds = `${y}-${m}-${d}`;
+          const orders = await fetchJSON(`/api/orders?status=selesai&start=${ds}&end=${ds}`);
+          doneToday = (orders.orders || []).length;
+        } catch {}
+        const tiles = [
+          { title: 'Total Produk', value: totalProducts },
+          { title: 'Total Pesanan', value: (sum.total_orders || 0) },
+          { title: 'Selesai Hari Ini', value: doneToday }
+        ];
+        const statsCards = statsWrap ? statsWrap.querySelectorAll('.bg-white.rounded-xl.shadow-md') : [];
+        tiles.forEach((tile, index) => {
+          if (statsCards[index]) {
+            const valueEl = statsCards[index].querySelector('.text-2xl.font-bold');
+            const titleEl = statsCards[index].querySelector('.text-sm.font-medium');
+            if (valueEl) valueEl.textContent = tile.value;
+            if (titleEl) titleEl.textContent = tile.title;
+          }
+        });
+      } catch {}
+    }
   } catch (e) {
     // Jika belum login -> ke halaman login
     location.href = '/login';

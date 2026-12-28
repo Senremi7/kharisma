@@ -26,7 +26,7 @@
         
         <div id="error" class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg" style="display:none;"></div>
         
-        <form class="mt-8 space-y-6" method="post" action="/products/add" enctype="multipart/form-data">
+        <form class="mt-8 space-y-6" method="post" action="/products/add">
           <div class="space-y-4">
             <div>
               <label for="nama_produk" class="block text-sm font-medium text-gray-700">Nama Produk</label>
@@ -55,13 +55,6 @@
                      class="mt-1 appearance-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm" 
                      placeholder="Masukkan satuan">
             </div>
-
-            <div>
-              <label for="image" class="block text-sm font-medium text-gray-700">Gambar Produk (opsional)</label>
-              <input id="image" name="image" type="file" accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
-                     class="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
-              <p class="mt-1 text-xs text-gray-500">Format: JPG, PNG, GIF, WebP (max 5MB)</p>
-            </div>
           </div>
 
           <div class="flex flex-col space-y-3">
@@ -82,7 +75,12 @@
       </div>
     </div>
     
+    <script src="/js/ui.js"></script>
     <script>
+      document.querySelector('form').addEventListener('submit', async function(e) {
+        const ok = await UIConfirm('Simpan produk ini?');
+        if (!ok) e.preventDefault();
+      });
       const params = new URLSearchParams(location.search);
       const err = params.get('error');
       if (err) {
@@ -90,15 +88,7 @@
         el.textContent = decodeURIComponent(err);
         el.style.display = 'block';
       }
-      const form = document.querySelector('form');
-      if (form) {
-        form.addEventListener('submit', function (e) {
-          if (!confirm('Simpan produk baru?')) {
-            e.preventDefault();
-          }
-        });
-      }
     </script>
     <script src="/js/nav.js"></script>
-  </body>
+    </body>
 </html>

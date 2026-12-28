@@ -18,22 +18,6 @@
       </div>
     </div>
 
-    <!-- Welcome Notification -->
-    <div id="welcome-notification" class="fixed top-20 right-4 z-50 max-w-md" style="display:none;">
-      <div class="bg-green-500 text-white px-6 py-4 rounded-lg shadow-lg flex items-center justify-between">
-        <div class="flex items-center">
-          <div class="text-2xl mr-3">👋</div>
-          <div>
-            <div class="font-semibold">Welcome Back!</div>
-            <div id="welcome-message" class="text-sm opacity-90"></div>
-          </div>
-        </div>
-        <button onclick="document.getElementById('welcome-notification').style.display='none'" class="ml-4 text-white hover:text-gray-200">
-          ✕
-        </button>
-      </div>
-    </div>
-
     <!-- Main Content -->
     <main class="container mx-auto px-4 py-12">
       <div class="text-center mb-12">
@@ -45,8 +29,19 @@
 
     <!-- Footer -->
     <div id="footer"></div>
-
+    
     <script src="/js/nav.js"></script>
+    <script src="/js/ui.js"></script>
+    <script>
+      // Tampilkan notifikasi selamat datang setelah login (customer)
+      (function(){
+        const params = new URLSearchParams(location.search);
+        const nama = params.get('welcome');
+        if (nama && window.UIToast) {
+          UIToast(`Selamat datang, ${decodeURIComponent(nama)}. Silakan buat pesanan atau hubungi kami melalui WhatsApp.`, 'success');
+        }
+      })();
+    </script>
     <script src="/js/home.js"></script>
     <script src="/js/footer.js"></script>
   </body>

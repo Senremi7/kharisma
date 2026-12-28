@@ -46,12 +46,13 @@ async function fetchJSON(url) {
   tb.addEventListener('click', async (e) => {
     const btn = e.target.closest('button[data-del]');
     if (!btn) return;
-    if (!confirm('Hapus user ini?')) return;
+    const ok = await UIConfirm('Hapus user ini?');
+    if (!ok) return;
     const id = btn.getAttribute('data-del');
     const res = await fetch(`/api/users/${id}`, { method: 'DELETE', credentials: 'same-origin' });
     if (!res.ok) {
       const j = await res.json().catch(()=>({error:'Gagal hapus'}));
-      return alert(j.error || 'Gagal hapus');
+      return UIToast(j.error || 'Gagal hapus', 'error');
     }
     location.href = '/users?success=User%20berhasil%20dihapus';
   });

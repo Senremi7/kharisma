@@ -28,7 +28,6 @@
         </div>
         
         <div id="error" class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg" style="display:none;"></div>
-        <div id="success" class="bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-lg" style="display:none;"></div>
         
         <form class="mt-8 space-y-6" method="post" action="/login">
           <div class="space-y-4">
@@ -66,14 +65,6 @@
         const el = document.getElementById('error');
         el.textContent = decodeURIComponent(err);
         el.style.display = 'block';
-      }
-      const success = params.get('success');
-      if (success) {
-        const sEl = document.getElementById('success');
-        if (sEl) {
-          sEl.textContent = decodeURIComponent(success);
-          sEl.style.display = 'block';
-        }
       }
     </script>
     <script src="/js/nav.js"></script>

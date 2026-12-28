@@ -43,14 +43,8 @@
           </div>
         </div>
 
-        <div class="mt-6 flex justify-end mb-4">
-          <button id="btnPrintCart" type="button" class="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg text-sm transition-colors duration-200">
-            <span class="mr-2">🖨️</span> Print
-          </button>
-        </div>
-
         <!-- Action Buttons -->
-        <div class="mt-2 flex flex-col sm:flex-row gap-4">
+        <div class="mt-6 flex flex-col sm:flex-row gap-4">
           <button id="btnCheckout" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-6 rounded-lg transition-colors duration-200">
             <div class="flex items-center justify-center">
               <div class="text-lg mr-2">🛒</div>
@@ -74,16 +68,7 @@
     </div>
     
     <script src="/js/nav.js"></script>
+    <script src="/js/ui.js"></script>
     <script src="/js/cart.js"></script>
-    <script>
-      (function () {
-        const btn = document.getElementById('btnPrintCart');
-        if (btn) {
-          btn.addEventListener('click', function () {
-            window.print();
-          });
-        }
-      })();
-    </script>
   </body>
 </html>

@@ -29,9 +29,8 @@ function showError(msg) {
 
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!confirm('Simpan perubahan user?')) {
-      return;
-    }
+    const ok = await UIConfirm('Simpan perubahan user?');
+    if (!ok) return;
     const payload = {
       username: f.username.value.trim(),
       nama: f.nama.value.trim(),

@@ -8,7 +8,7 @@ async function loadReport(start, end) {
   if (end) url.searchParams.set('end', end);
   const res = await fetch(url, { credentials: 'same-origin' });
   if (res.status === 401) return (location.href = '/login');
-  if (res.status === 403) return alert('Hanya admin yang dapat melihat laporan');
+  if (res.status === 403) return UIToast('Hanya admin yang dapat melihat laporan', 'warning');
   const data = await res.json();
 
   // Fill date inputs (if empty)

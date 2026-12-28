@@ -28,12 +28,8 @@ async function fetchJSON(url) {
     tb.innerHTML = '';
     (data.products || []).forEach((p) => {
       const tr = document.createElement('tr');
-      const imageHtml = p.image ? 
-        `<img src="${p.image}" alt="${p.nama_produk}" class="w-16 h-16 object-cover rounded" onerror="this.style.display='none';this.parentElement.innerHTML='<div class=\'w-16 h-16 bg-gray-200 rounded flex items-center justify-center text-2xl\'>📄</div>';" />` :
-        `<div class="w-16 h-16 bg-gray-200 rounded flex items-center justify-center text-2xl">📄</div>`;
       tr.innerHTML = `
         <td>${p.id}</td>
-        <td>${imageHtml}</td>
         <td>${p.nama_produk || ''}</td>
         <td>${p.deskripsi || ''}</td>
         <td>Rp ${Number(p.harga).toLocaleString('id-ID')}</td>
@@ -50,7 +46,8 @@ async function fetchJSON(url) {
     tb.addEventListener('click', async (e) => {
       const btn = e.target.closest('button[data-del]');
       if (!btn) return;
-      if (!confirm('Hapus produk ini?')) return;
+      const ok = await UIConfirm('Hapus produk ini?');
+      if (!ok) return;
       const id = btn.getAttribute('data-del');
       const res = await fetch(`/api/products/${id}`, { method: 'DELETE', credentials: 'same-origin' });
       if (!res.ok) {
@@ -61,6 +58,6 @@ async function fetchJSON(url) {
     });
   } catch (e) {
     console.error(e);
-    alert('Gagal memuat produk');
+    UIToast('Gagal memuat produk', 'error');
   }
 })();

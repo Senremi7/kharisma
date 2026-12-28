@@ -50,12 +50,16 @@ async function refreshCart() {
 }
 
 async function clearCart() {
+  const ok = await UIConfirm('Kosongkan keranjang?');
+  if (!ok) return;
   const res = await fetch('/api/cart/clear', { method: 'POST', credentials: 'same-origin' });
   if (res.status === 401) return location.href = '/login';
   await refreshCart();
 }
 
 async function checkout() {
+  const ok = await UIConfirm('Buat pesanan dari keranjang?', { title: 'Konfirmasi Checkout' });
+  if (!ok) return;
   const res = await fetch('/api/orders/checkout', { method: 'POST', credentials: 'same-origin' });
   if (res.status === 401) return location.href = '/login';
   if (!res.ok) {
@@ -64,8 +68,26 @@ async function checkout() {
     return;
   }
   const j = await res.json();
-  alert(`Order berhasil dibuat: ${j.order_number}`);
-  location.href = '/orders';
+
+  const orderNumber = j.order_number;
+  const customerName = j.customer_name || '';
+  const waUrl = window.buildWhatsAppUrl(orderNumber, customerName);
+
+  const goWa = await UIConfirm(
+    '✅ Pesanan berhasil dibuat. Anda akan diarahkan ke WhatsApp untuk diskusi detail dan pembayaran.',
+    {
+      title: 'Pesanan Berhasil',
+      confirmText: 'Lanjutkan ke WhatsApp',
+      cancelText: 'Nanti Saja'
+    }
+  );
+
+  if (goWa) {
+    location.href = waUrl;
+  } else {
+    // Customer cukup melihat riwayat di halaman profil
+    location.href = `/profile`;
+  }
 }
 
 (async () => {

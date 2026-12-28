@@ -11,60 +11,105 @@
     <div id="navbar"></div>
     
     <div class="container mx-auto px-4 py-8">
-      <div class="max-w-7xl mx-auto">
-        <!-- Header -->
-        <div class="mb-8">
-          <h1 id="greet" class="text-3xl font-bold text-gray-800 mb-2">Dashboard</h1>
-          <p class="text-gray-600">Selamat datang di sistem manajemen percetakan</p>
-        </div>
+      <div class="max-w-7xl mx-auto flex gap-6">
+        <aside class="hidden md:flex flex-col w-64 bg-white border border-gray-200 rounded-xl shadow-sm p-4 h-fit md:sticky md:top-20">
+          <div class="flex items-center mb-4">
+            <div class="h-10 w-10 rounded-lg bg-blue-100 flex items-center justify-center mr-3">🏢</div>
+            <div class="font-semibold text-gray-800">Admin Panel</div>
+          </div>
+          <nav class="space-y-1">
+            <a href="/dashboard" class="dash-link flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-blue-700">
+              <span>📊</span><span>Dashboard</span>
+            </a>
+            <a href="/main" class="dash-link flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-blue-700">
+              <span>🏠</span><span>Main (Home)</span>
+            </a>
+            <a href="/products" class="dash-link flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-blue-700">
+              <span>📦</span><span>Master Produk</span>
+            </a>
+            <a href="/orders" class="dash-link flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-blue-700">
+              <span>🛒</span><span>Pesanan</span>
+            </a>
+            <a href="/reports" class="dash-link flex items-center gap-3 px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-blue-700">
+              <span>📈</span><span>Laporan</span>
+            </a>
+          </nav>
+        </aside>
+        <main class="flex-1">
+          <div class="mb-8">
+            <h1 id="greet" class="text-3xl font-bold text-gray-800 mb-2">Dashboard</h1>
+            <p class="text-gray-600">Ringkasan singkat aktivitas percetakan Anda</p>
+          </div>
 
-        <!-- Quick Actions -->
-        <div class="mb-8">
-          <h2 class="text-2xl font-semibold text-gray-800 mb-6">Quick Actions</h2>
-          <div id="quick" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
-        </div>
-
-        <!-- Stats Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <div class="bg-white rounded-xl shadow-md p-6 border border-gray-200">
-            <div class="flex items-center">
-              <div class="p-3 bg-blue-100 rounded-lg">
-                <div class="text-2xl text-blue-600">📊</div>
-              </div>
-              <div class="ml-4">
+          <!-- Summary cards -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white rounded-xl shadow-md p-6 border border-gray-200 flex items-center justify-between">
+              <div>
                 <p class="text-sm font-medium text-gray-600">Total Produk</p>
-                <p class="text-2xl font-bold text-gray-800">-</p>
+                <p id="stat-total-products" class="text-2xl font-bold text-gray-800 mt-1">-</p>
+                <p class="text-xs text-gray-400 mt-1">Produk aktif dalam sistem</p>
+              </div>
+              <div class="p-3 bg-green-50 rounded-full">
+                <span class="text-2xl">📦</span>
               </div>
             </div>
-          </div>
-          
-          <div class="bg-white rounded-xl shadow-md p-6 border border-gray-200">
-            <div class="flex items-center">
-              <div class="p-3 bg-green-100 rounded-lg">
-                <div class="text-2xl text-green-600">📦</div>
-              </div>
-              <div class="ml-4">
+            <div class="bg-white rounded-xl shadow-md p-6 border border-gray-200 flex items-center justify-between">
+              <div>
                 <p class="text-sm font-medium text-gray-600">Total Pesanan</p>
-                <p class="text-2xl font-bold text-gray-800">-</p>
+                <p id="stat-total-orders" class="text-2xl font-bold text-gray-800 mt-1">-</p>
+                <p class="text-xs text-gray-400 mt-1">Semua pesanan yang tercatat</p>
+              </div>
+              <div class="p-3 bg-blue-50 rounded-full">
+                <span class="text-2xl">🧾</span>
+              </div>
+            </div>
+            <div class="bg-white rounded-xl shadow-md p-6 border border-gray-200 flex items-center justify-between">
+              <div>
+                <p class="text-sm font-medium text-gray-600">Total Revenue</p>
+                <p id="stat-total-revenue" class="text-2xl font-bold text-gray-800 mt-1">Rp 0</p>
+                <p class="text-xs text-gray-400 mt-1">Akumulasi nilai pesanan</p>
+              </div>
+              <div class="p-3 bg-yellow-50 rounded-full">
+                <span class="text-2xl">💰</span>
+              </div>
+            </div>
+            <div class="bg-white rounded-xl shadow-md p-6 border border-gray-200 flex items-center justify-between">
+              <div>
+                <p class="text-sm font-medium text-gray-600">Pending Orders</p>
+                <p id="stat-pending-orders" class="text-2xl font-bold text-gray-800 mt-1">0</p>
+                <p class="text-xs text-gray-400 mt-1">Menunggu konfirmasi / pembayaran</p>
+              </div>
+              <div class="p-3 bg-red-50 rounded-full">
+                <span class="text-2xl">⏳</span>
               </div>
             </div>
           </div>
-          
-         <!--
-          <div class="bg-white rounded-xl shadow-md p-6 border border-gray-200">
-            <div class="flex items-center">
-              <div class="p-3 bg-purple-100 rounded-lg">
-                <div class="text-2xl text-purple-600">💰</div>
+
+          <!-- Recent orders & Low stock -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <!-- Recent Orders -->
+            <div class="bg-white rounded-xl shadow-md border border-gray-200">
+              <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+                <h2 class="text-lg font-semibold text-gray-800">Recent Orders</h2>
+                <a href="/orders" class="text-xs text-blue-600 hover:text-blue-700">View All →</a>
               </div>
-              <div class="ml-4">
-                <p class="text-sm font-medium text-gray-600">Pendapatan</p>
-                <p class="text-2xl font-bold text-gray-800">-</p>
+              <div id="recent-orders" class="divide-y divide-gray-100">
+                <!-- diisi via JS -->
+              </div>
+            </div>
+
+            <!-- Out of Order Products -->
+            <div class="bg-white rounded-xl shadow-md border border-gray-200">
+              <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+                <h2 class="text-lg font-semibold text-gray-800">Out of Order</h2>
+                <a href="/products" class="text-xs text-blue-600 hover:text-blue-700">Manage Products →</a>
+              </div>
+              <div id="low-stock" class="divide-y divide-gray-100">
+                <!-- diisi via JS -->
               </div>
             </div>
           </div>
-          -->
-        </div>
-             
+        </main>
       </div>
     </div>
 
@@ -74,6 +119,16 @@
     <script src="/js/nav.js"></script>
     <script src="/js/dashboard.js"></script>
     <script src="/js/footer.js"></script>
+    <script>
+      (function activate() {
+        const path = location.pathname;
+        document.querySelectorAll('.dash-link').forEach(a => {
+          if (a.getAttribute('href') === path) {
+            a.classList.add('bg-blue-600','text-white');
+          }
+        });
+      })();
+    </script>
   </body>
 
 </html>

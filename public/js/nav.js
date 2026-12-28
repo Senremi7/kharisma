@@ -25,17 +25,27 @@ function renderNavbar(user) {
   items.push('<a href="/" class="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">Home</a>');
 
   if (user) {
-    items.push('<a href="/dashboard" class="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">Dashboard</a>');
-    if (user.role === 'admin' || user.role === 'staff') {
-      items.push('<a href="/products" class="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">Products</a>');
+    if (user.role === 'admin') {
+      // Admin panel navigation (full)
+      items.push('<a href="/dashboard" class="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">Dashboard</a>');
       items.push('<a href="/orders" class="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">Orders</a>');
-      if (user.role === 'admin') {
-        items.push('<a href="/reports" class="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">Reports</a>');
-        items.push('<a href="/users" class="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">Users</a>');
-      }
+      items.push('<a href="/products" class="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">Products</a>');
+      items.push('<a href="/reports" class="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">Reports</a>');
+      items.push('<a href="/users" class="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">Users</a>');
+    } else if (user.role === 'staff') {
+      // Staff: admin panel terbatas (tanpa reports & users)
+      items.push('<a href="/dashboard" class="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">Dashboard</a>');
+      items.push('<a href="/orders" class="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">Orders</a>');
+      items.push('<a href="/products" class="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">Products</a>');
     } else {
-      items.push('<a href="/orders" class="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">Pesanan Saya</a>');
-      items.push('<a href="/cart" class="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">Cart</a>');
+      // Customer: menu sangat sederhana (produk = home)
+      items.push('<a href="/profile" class="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">Profile</a>');
+      items.push('<a href="/cart" class="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">Keranjang</a>');
+      // Link WhatsApp sederhana di navbar
+      // NOTE: samakan nomor dengan WA_ADMIN_NUMBER di ui.js
+      const waNumber = '6281234567890';
+      const waText = encodeURIComponent('Halo, saya ingin bertanya mengenai layanan percetakan.');
+      items.push(`<a href="https://wa.me/${waNumber}?text=${waText}" target="_blank" rel="noopener" class="text-green-600 hover:text-green-700 px-3 py-2 rounded-md text-sm font-medium transition-colors">Hubungi Kami</a>`);
     }
     items.push(`
       <form method="post" action="/logout" class="inline">
